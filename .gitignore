@@ -4,3 +4,6 @@ dist-types/
 *.tgz
 .pnp.*
 .yarnrc.yml
+.yarn/
+!.yarn/releases
+!.yarn/plugins
