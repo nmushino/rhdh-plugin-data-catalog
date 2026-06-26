@@ -2,13 +2,49 @@ import React from 'react';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { useApi, configApiRef } from '@backstage/core-plugin-api';
 
-const OPENMETADATA_EXPLORE_URL =
-  'http://openmetadata-openmetadata.apps.ocp.hfczn.sandbox2320.opentlc.com/explore?quickFilter=%7B%22query%22%3A%7B%22bool%22%3A%7B%22must%22%3A%5B%7B%22bool%22%3A%7B%22should%22%3A%5B%7B%22term%22%3A%7B%22serviceType%22%3A%22postgres%22%7D%7D%5D%7D%7D%2C%7B%22bool%22%3A%7B%22should%22%3A%5B%7B%22term%22%3A%7B%22service.displayName.keyword%22%3A%22external-shop-cluster-postgres-asite%3A5432%22%7D%7D%5D%7D%7D%2C%7B%22bool%22%3A%7B%22should%22%3A%5B%7B%22term%22%3A%7B%22database.displayName%22%3A%22droneshopdb%22%7D%7D%5D%7D%7D%2C%7B%22bool%22%3A%7B%22should%22%3A%5B%7B%22term%22%3A%7B%22databaseSchema.displayName%22%3A%22droneshop%22%7D%7D%5D%7D%7D%2C%7B%22bool%22%3A%7B%22should%22%3A%5B%7B%22term%22%3A%7B%22entityType.keyword%22%3A%22table%22%7D%7D%5D%7D%7D%5D%7D%7D%7D&page=1&size=15';
+const DB_EXPLORE_PATHS: Record<string, string> = {
+  'a-cluster': '/explore?quickFilter=' + encodeURIComponent(JSON.stringify({
+    query: { bool: { must: [
+      { bool: { should: [{ term: { serviceType: 'postgres' } }] } },
+      { bool: { should: [{ term: { 'service.displayName.keyword': 'external-shop-cluster-postgres-asite:5432' } }] } },
+      { bool: { should: [{ term: { 'database.displayName': 'droneshopdb' } }] } },
+      { bool: { should: [{ term: { 'databaseSchema.displayName': 'droneshop' } }] } },
+      { bool: { should: [{ term: { 'entityType.keyword': 'table' } }] } },
+    ] } },
+  })) + '&page=1&size=15',
+  'b-cluster': '/explore?quickFilter=' + encodeURIComponent(JSON.stringify({
+    query: { bool: { must: [
+      { bool: { should: [{ term: { serviceType: 'postgres' } }] } },
+      { bool: { should: [{ term: { 'service.displayName.keyword': 'external-shop-cluster-postgres-bsite:5432' } }] } },
+      { bool: { should: [{ term: { 'database.displayName': 'droneshopdb' } }] } },
+      { bool: { should: [{ term: { 'databaseSchema.displayName': 'droneshop' } }] } },
+      { bool: { should: [{ term: { 'entityType.keyword': 'table' } }] } },
+    ] } },
+  })) + '&page=1&size=15',
+  'c-cluster': '/explore?quickFilter=' + encodeURIComponent(JSON.stringify({
+    query: { bool: { must: [
+      { bool: { should: [{ term: { serviceType: 'postgres' } }] } },
+      { bool: { should: [{ term: { 'service.displayName.keyword': 'external-shop-cluster-postgres-csite:5432' } }] } },
+      { bool: { should: [{ term: { 'database.displayName': 'droneshopdb' } }] } },
+      { bool: { should: [{ term: { 'databaseSchema.displayName': 'droneshop' } }] } },
+      { bool: { should: [{ term: { 'entityType.keyword': 'table' } }] } },
+    ] } },
+  })) + '&page=1&size=15',
+};
 
-function getExploreUrl(entity: any, baseUrl: string): string {
+function getOpenMetadataBaseUrl(appBaseUrl: string): string {
+  // app.baseUrl = https://backstage-developer-hub-<ns>.<apps-domain>
+  // → OpenMetadata = http://openmetadata-openmetadata.<apps-domain>
+  const appsHost = appBaseUrl.replace(/^https?:\/\/[^.]+\./, '');
+  return `http://openmetadata-openmetadata.${appsHost}`;
+}
+
+function getExploreUrl(entity: any, appBaseUrl: string): string {
   const annotation = entity.metadata.annotations?.['openmetadata/explore-url'];
   if (annotation) return annotation;
-  return OPENMETADATA_EXPLORE_URL;
+  const system: string = entity.spec?.system ?? 'a-cluster';
+  const path = DB_EXPLORE_PATHS[system] ?? DB_EXPLORE_PATHS['a-cluster'];
+  return `${getOpenMetadataBaseUrl(appBaseUrl)}${path}`;
 }
 
 export const DataCatalogContent = () => {
